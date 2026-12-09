@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { setActiveSession, useSessions } from "@/stores/sessions";
-import { createSession, deleteSession } from "@/services/sessions";
+import { createSession, deleteSession, renameSession } from "@/services/sessions";
 import type { SessionInfo, SessionState } from "@/types/session";
 
 const dotClass: Record<SessionState, string> = {
@@ -22,9 +22,13 @@ export const Sidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
   const [toDelete, setToDelete] = useState<SessionInfo | null>(null);
 
   const onNew = async () => {
+    const entered = window.prompt("Nome da conta WhatsApp:", "WhatsApp");
+    if (entered === null) return;
+    const name = entered.trim();
+    if (!name) { toast.error("Informe um nome para a conta."); return; }
     setCreating(true);
     try {
-      const { id } = await createSession("WhatsApp");
+      const { id } = await createSession(name);
       setActiveSession(id);
       onNavigate?.();
     } catch (e) {
@@ -32,6 +36,15 @@ export const Sidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
     } finally {
       setCreating(false);
     }
+  };
+
+  const rename = async (session: SessionInfo) => {
+    const entered = window.prompt("Novo nome da conta:", session.name);
+    if (entered === null) return;
+    const name = entered.trim();
+    if (!name) { toast.error("O nome não pode ficar vazio."); return; }
+    try { await renameSession(session.id, name); }
+    catch (e) { toast.error((e as Error).message); }
   };
 
   const remove = async (id: string) => {
@@ -65,6 +78,16 @@ export const Sidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
               <p className="truncate font-medium">{s.name}</p>
               {s.jid && <p className="truncate text-xs text-muted-foreground">{s.jid.split("@")[0]}</p>}
             </div>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                void rename(s);
+              }}
+              className="text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-hover:opacity-100"
+              aria-label={`Rename ${s.name}`}
+            >
+              <Pencil className="h-4 w-4" />
+            </button>
             <button
               onClick={(e) => {
                 e.stopPropagation();
