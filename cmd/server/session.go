@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"os"
 	"sync"
-	
 	"time"
 
 	"wacalls/internal/voip/call"
@@ -223,7 +222,9 @@ func (s *Session) pairPhone(ctx context.Context, phone string) (string, error) {
 	case <-time.After(15 * time.Second):
 		return "", fmt.Errorf("WhatsApp connection is not ready; try again")
 	}
-	if s.client.Store.ID != nil { return "", fmt.Errorf("session already paired") }
+	if s.client.Store.ID != nil {
+		return "", fmt.Errorf("session already paired")
+	}
 	return s.client.PairPhone(phone, true, whatsmeow.PairClientChrome, "Chrome (Windows)")
 }
 
