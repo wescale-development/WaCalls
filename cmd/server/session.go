@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"wacalls/internal/voip/call"
@@ -91,12 +92,28 @@ func (s *Session) wireCall(cm *call.CallManager, callID string) {
 		s.removeCall(c.CallID)
 		s.mgr.broker.endCall(c.CallID, string(c.StateData.EndReason))
 	}
+	var peerAudioLogged atomic.Bool
+	var missingBridgeLogged atomic.Bool
 	cm.OnPeerAudio = func(pcm16 []float32) {
+		if peerAudioLogged.CompareAndSwap(false, true) {
+			s.log.Info("WhatsApp peer audio received from call transport", "call_id", callID, "samples", len(pcm16))
+		}
 		ac, ok := s.reg.get(callID)
-		if !ok || ac.bridge == nil {
+		if !ok {
+			if missingBridgeLogged.CompareAndSwap(false, true) {
+				s.log.Warn("peer audio received but call is no longer registered", "call_id", callID)
+			}
 			return
 		}
-		_ = ac.bridge.WritePCM(pcm16)
+		if ac.bridge == nil {
+			if missingBridgeLogged.CompareAndSwap(false, true) {
+				s.log.Warn("peer audio received before browser WebRTC bridge is ready", "call_id", callID)
+			}
+			return
+		}
+		if err := ac.bridge.WritePCM(pcm16); err != nil {
+			s.log.Warn("failed to forward peer audio to browser", "call_id", callID, "err", err)
+		}
 	}
 }
 
