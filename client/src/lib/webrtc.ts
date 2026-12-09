@@ -29,6 +29,12 @@ export const openCall = async (
 
   const dc = pc.createDataChannel(PCM_CHANNEL_LABEL, { ordered: true });
   dc.binaryType = "arraybuffer";
+  let receivedPeerFrames = 0;
+  dc.onopen = () => console.info("[WaCalls audio] PCM data channel opened");
+  dc.onclose = () => console.warn("[WaCalls audio] PCM data channel closed");
+  dc.onerror = (event) => console.error("[WaCalls audio] PCM data channel error", event);
+  pc.onconnectionstatechange = () =>
+    console.info("[WaCalls audio] PeerConnection state:", pc.connectionState);
 
   const ctx = new AudioContext({ sampleRate: SAMPLE_RATE });
   await ctx.audioWorklet.addModule(CAPTURE_WORKLET_URL);
@@ -47,7 +53,18 @@ export const openCall = async (
   const streamDest = ctx.createMediaStreamDestination();
   playbackNode.connect(streamDest);
   dc.onmessage = (e: MessageEvent<ArrayBuffer>) => {
-    playbackNode.port.postMessage(int16LEToFloat32(e.data));
+    const pcm = int16LEToFloat32(e.data);
+    receivedPeerFrames += 1;
+    if (receivedPeerFrames === 1) {
+      let peak = 0;
+      for (let i = 0; i < pcm.length; i += 1) peak = Math.max(peak, Math.abs(pcm[i]));
+      console.info("[WaCalls audio] First peer PCM frame received in browser", {
+        bytes: e.data.byteLength,
+        samples: pcm.length,
+        peak,
+      });
+    }
+    playbackNode.port.postMessage(pcm);
   };
 
   const offer = await pc.createOffer();
