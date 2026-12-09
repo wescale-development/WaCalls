@@ -3,6 +3,8 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"path/filepath"
+	"strconv"
 	"os"
 	"strings"
 	"time"
@@ -32,6 +34,7 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("POST /api/sessions/{sid}/calls/{id}/accept", s.handleAccept)
 	mux.HandleFunc("POST /api/sessions/{sid}/calls/{id}/reject", s.handleReject)
 	mux.HandleFunc("DELETE /api/sessions/{sid}/calls/{id}", s.handleEndCall)
+	mux.HandleFunc("GET /api/sessions/{sid}/calls/{id}/recording", s.handleRecording)
 	mux.HandleFunc("GET /api/sessions/{sid}/history", s.handleHistory)
 
 	mux.HandleFunc("GET /api/webhook/config", s.handleWebhookConfigGet)
@@ -200,6 +203,20 @@ func (s *server) handleEndCall(w http.ResponseWriter, r *http.Request) {
 	if sess := s.sessionByID(w, r.PathValue("sid")); sess != nil {
 		s.doEndCall(sess, w, r)
 	}
+}
+
+
+func (s *server) handleRecording(w http.ResponseWriter, r *http.Request) {
+ sid, id := r.PathValue("sid"), r.PathValue("id")
+ if s.sessionByID(w, sid) == nil { return }
+ if id == "" || strings.ContainsAny(id, "/\\\\") || id == "." || id == ".." { writeJSON(w, http.StatusBadRequest, map[string]string{"error":"invalid call id"}); return }
+ dir := os.Getenv("WACALLS_RECORDINGS_DIR")
+ if dir == "" { dir = "/data/recordings" }
+ path := filepath.Join(dir, sid+"_"+id+".wav")
+ if _, err := os.Stat(path); err != nil { if os.IsNotExist(err) { writeJSON(w, http.StatusNotFound, map[string]string{"error":"recording not found or call was not recorded"}); return }; writeJSON(w, http.StatusInternalServerError, map[string]string{"error":"could not access recording"}); return }
+ w.Header().Set("Content-Type", "audio/wav")
+ w.Header().Set("Content-Disposition", "inline; filename="+strconv.Quote(id+".wav"))
+ http.ServeFile(w, r, path)
 }
 
 func (s *server) handleHistory(w http.ResponseWriter, r *http.Request) {
