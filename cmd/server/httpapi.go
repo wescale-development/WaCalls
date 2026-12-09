@@ -22,6 +22,7 @@ func (s *server) routes() http.Handler {
 	mux.HandleFunc("GET /api/sessions", s.handleSessionList)
 	mux.HandleFunc("POST /api/sessions", s.handleSessionCreate)
 	mux.HandleFunc("DELETE /api/sessions/{sid}", s.handleSessionDelete)
+	mux.HandleFunc("PATCH /api/sessions/{sid}", s.handleSessionRename)
 	mux.HandleFunc("POST /api/sessions/{sid}/logout", s.handleSessionLogout)
 	mux.HandleFunc("POST /api/sessions/{sid}/pair", s.handleSessionPair)
 	mux.HandleFunc("POST /api/sessions/{sid}/pair-code", s.handleSessionPairCode)
@@ -108,6 +109,26 @@ func (s *server) handleSessionDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (s *server) handleSessionRename(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Name string `json:"name"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || strings.TrimSpace(body.Name) == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "session name required"})
+		return
+	}
+	name := strings.TrimSpace(body.Name)
+	if len([]rune(name)) > 60 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "session name must be at most 60 characters"})
+		return
+	}
+	if err := s.sessions.Rename(r.Context(), r.PathValue("sid"), name); err != nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"name": name})
 }
 
 func (s *server) handleSessionLogout(w http.ResponseWriter, r *http.Request) {
