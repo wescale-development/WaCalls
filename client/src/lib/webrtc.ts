@@ -1,4 +1,4 @@
-import { apiPost } from "./api";
+import { apiGet, apiPost } from "./api";
 import { float32ToInt16LE, int16LEToFloat32 } from "./pcm";
 import {
   CAPTURE_PROCESSOR_NAME,
