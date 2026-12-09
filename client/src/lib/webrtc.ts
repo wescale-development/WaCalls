@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from "./api";
+import { apiPost } from "./api";
 import { float32ToInt16LE, int16LEToFloat32 } from "./pcm";
 import {
   CAPTURE_PROCESSOR_NAME,
@@ -25,7 +25,11 @@ export const openCall = async (
     audio: micDeviceId ? { deviceId: { exact: micDeviceId } } : true,
   });
 
-  const { ice_servers } = await apiGet<{ ice_servers: RTCIceServer[] }>("/api/webrtc/config");
+  const iceConfigResponse = await fetch("/api/webrtc/config", { credentials: "same-origin" });
+  if (!iceConfigResponse.ok) {
+    throw new Error(`Failed to load WebRTC ICE configuration: ${iceConfigResponse.status}`);
+  }
+  const { ice_servers } = (await iceConfigResponse.json()) as { ice_servers: RTCIceServer[] };
   const pc = new RTCPeerConnection({ iceServers: ice_servers });
 
   const dc = pc.createDataChannel(PCM_CHANNEL_LABEL, { ordered: true });
