@@ -16,6 +16,7 @@ func (s *server) routes() http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /api/auth/status", s.handleAuthStatus)
+	mux.HandleFunc("GET /api/webrtc/config", s.handleWebRTCConfig)
 	mux.HandleFunc("POST /api/auth/login", s.handleAuthLogin)
 	mux.HandleFunc("POST /api/auth/logout", s.handleAuthLogout)
 
@@ -80,6 +81,10 @@ func (s *server) sessionByID(w http.ResponseWriter, sid string) *Session {
 		return nil
 	}
 	return sess
+}
+
+func (s *server) handleWebRTCConfig(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"ice_servers": configuredICEServers()})
 }
 
 func (s *server) handleEvents(w http.ResponseWriter, r *http.Request) {
