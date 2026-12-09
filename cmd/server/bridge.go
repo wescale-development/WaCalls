@@ -9,21 +9,17 @@ import (
 	"github.com/pion/webrtc/v4"
 )
 
-// pcmChannelLabel is the data channel the browser opens to carry raw 16 kHz mono
-// Int16 LE PCM in both directions. The browser side must create it with this label.
 const pcmChannelLabel = "pcm"
 
-// Bridge is the browser-leg adapter: it carries raw PCM between the browser and
-// the CallManager over a WebRTC data channel. The call core only ever sees
-// []float32 PCM, so it stays unaware of the transport (no Opus here anymore).
 type Bridge struct {
 	pc  *webrtc.PeerConnection
 	dc  atomic.Pointer[webrtc.DataChannel]
 	log *slog.Logger
 
-	// OnBrowserPCM is invoked with decoded 16 kHz mono PCM captured from the browser mic.
-	OnBrowserPCM func(pcm []float32)
-	// OnTerminalICE fires when the peer connection fails or closes.
+	browserPCMLogged atomic.Bool
+	peerPCMLogged    atomic.Bool
+
+	OnBrowserPCM  func(pcm []float32)
 	OnTerminalICE func()
 }
 
@@ -36,23 +32,46 @@ func NewBridge(offerSDP string, log *slog.Logger) (*Bridge, string, error) {
 
 	pc.OnDataChannel(func(dc *webrtc.DataChannel) {
 		if dc.Label() != pcmChannelLabel {
+			log.Warn("unexpected browser data channel", "label", dc.Label())
 			return
 		}
 		br.dc.Store(dc)
+		log.Info("browser PCM data channel negotiated", "label", dc.Label())
+
+		dc.OnOpen(func() {
+			log.Info("browser PCM data channel opened")
+		})
+		dc.OnClose(func() {
+			log.Warn("browser PCM data channel closed")
+			br.dc.CompareAndSwap(dc, nil)
+		})
+		dc.OnError(func(err error) {
+			log.Error("browser PCM data channel error", "err", err)
+		})
 		dc.OnMessage(func(msg webrtc.DataChannelMessage) {
-			if cb := br.OnBrowserPCM; cb != nil && len(msg.Data) > 0 {
+			if len(msg.Data) == 0 {
+				return
+			}
+			if br.browserPCMLogged.CompareAndSwap(false, true) {
+				log.Info("browser microphone PCM received", "bytes", len(msg.Data))
+			}
+			if cb := br.OnBrowserPCM; cb != nil {
 				cb(media.PCMInt16LEToFloat32(msg.Data))
 			}
 		})
 	})
 
-	pc.OnICEConnectionStateChange(func(s webrtc.ICEConnectionState) {
-		log.Debug("browser ice state", "state", s.String())
-		if s == webrtc.ICEConnectionStateFailed || s == webrtc.ICEConnectionStateClosed {
+	pc.OnICEConnectionStateChange(func(state webrtc.ICEConnectionState) {
+		log.Info("browser ICE connection state", "state", state.String())
+		if state == webrtc.ICEConnectionStateFailed || state == webrtc.ICEConnectionStateClosed {
 			if br.OnTerminalICE != nil {
 				br.OnTerminalICE()
 			}
 		}
+	})
+
+	pc.OnConnectionStateChange(func(state webrtc.PeerConnectionState) {
+		log.Info("browser peer connection state", "state", state.String())
 	})
 
 	if err := pc.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeOffer, SDP: offerSDP}); err != nil {
@@ -74,12 +93,19 @@ func NewBridge(offerSDP string, log *slog.Logger) (*Bridge, string, error) {
 	return br, pc.LocalDescription().SDP, nil
 }
 
-// WritePCM sends 16 kHz mono float32 PCM to the browser as Int16 LE over the data
-// channel. It is a no-op until the channel is open.
 func (b *Bridge) WritePCM(pcm []float32) error {
-	dc := b.dc.Load()
-	if dc == nil || len(pcm) == 0 {
+	if len(pcm) == 0 {
 		return nil
+	}
+	dc := b.dc.Load()
+	if dc == nil {
+		return nil
+	}
+	if dc.ReadyState() != webrtc.DataChannelStateOpen {
+		return nil
+	}
+	if b.peerPCMLogged.CompareAndSwap(false, true) {
+		b.log.Info("WhatsApp peer PCM forwarded to browser", "samples", len(pcm))
 	}
 	return dc.Send(media.PCMFloat32ToInt16LE(pcm))
 }
