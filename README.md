@@ -250,7 +250,7 @@ This project builds on the work of:
 
 ## Authentication and phone pairing
 
-Set the `WACALLS_AUTH_TOKEN` environment variable on the server to enable the login screen and protect every `/api/*` endpoint (except the login and status endpoints). Use a long, random secret and keep it out of source control. If the variable is empty, authentication is disabled for backwards compatibility.
+Set the `WACALLS_AUTH_TOKEN` environment variable on the server to enable the login screen and protect every `/api/*` endpoint (except the login and status endpoints). Set `MAX_CALLS_PER_SESSION` to control the maximum simultaneous calls allowed for each WhatsApp session (default `8`; set `0` for unlimited). Environment variables take precedence over the built-in default; the `-max-calls-per-session` command-line flag can override the environment value. Use a long, random secret and keep it out of source control. If the variable is empty, authentication is disabled for backwards compatibility.
 
 Example (generate a strong token on the server):
 
@@ -260,4 +260,4 @@ openssl rand -hex 32
 
 Configure the generated value as `WACALLS_AUTH_TOKEN` in your deployment environment, then redeploy. The browser receives an HttpOnly, SameSite=Strict cookie after login; the cookie is marked Secure when the request is HTTPS (including reverse-proxy deployments that set `X-Forwarded-Proto: https`).
 
-WhatsApp pairing supports both QR code and phone-number linking. For phone pairing, enter the full number with country code and area code (digits only, e.g. Brazil: `55DDDNÚMERO`), request the code, then on the phone open **WhatsApp → Linked devices → Link a device → Link with phone number** and enter the displayed code. The WhatsApp code flow is available only while the session's pairing connection is active.
+Session names can be chosen when creating an account and changed later from the pencil icon beside the account in the sidebar. Names are saved in the database and survive restarts.\n\nWhatsApp pairing supports both QR code and phone-number linking. For phone pairing, enter the full number with country code and area code (digits only, e.g. Brazil: `55DDDNÚMERO`), request the code, then on the phone open **WhatsApp → Linked devices → Link a device → Link with phone number** and enter the displayed code. The WhatsApp code flow is available only while the session's pairing connection is active.
