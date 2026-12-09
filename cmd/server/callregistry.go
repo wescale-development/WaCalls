@@ -5,6 +5,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -21,6 +22,11 @@ type callRecording struct {
 	started time.Time
 	operator, peer []int16
 	path string
+}
+
+func recordingEnabled() bool {
+	value := strings.ToLower(strings.TrimSpace(os.Getenv("WACALLS_RECORDING_ENABLED")))
+	return value != "false" && value != "0" && value != "no" && value != "off"
 }
 
 func newCallRecording(sid, id string) (*callRecording, error) {
