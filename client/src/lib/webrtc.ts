@@ -25,7 +25,8 @@ export const openCall = async (
     audio: micDeviceId ? { deviceId: { exact: micDeviceId } } : true,
   });
 
-  const pc = new RTCPeerConnection({ iceServers: [] });
+  const { ice_servers } = await apiGet<{ ice_servers: RTCIceServer[] }>("/api/webrtc/config");
+  const pc = new RTCPeerConnection({ iceServers: ice_servers });
 
   const dc = pc.createDataChannel(PCM_CHANNEL_LABEL, { ordered: true });
   dc.binaryType = "arraybuffer";
