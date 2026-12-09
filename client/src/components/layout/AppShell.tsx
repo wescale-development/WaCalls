@@ -30,7 +30,7 @@ export const AppShell = ({ children, onLogout }: { children: ReactNode; onLogout
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <Button variant="ghost" size="sm" onClick={async () => { await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }); onLogout(); }}>
+          <Button variant="ghost" size="sm" onClick={onLogout}>
             <LogOut className="h-4 w-4" /> Sair
           </Button>
         </div>
