@@ -2,6 +2,8 @@ package main
 
 import (
 	"log/slog"
+	"os"
+	"strings"
 	"sync/atomic"
 
 	"wacalls/internal/voip/media"
@@ -23,8 +25,23 @@ type Bridge struct {
 	OnTerminalICE func()
 }
 
+func configuredICEServers() []webrtc.ICEServer {
+	url := strings.TrimSpace(os.Getenv("WACALLS_TURN_URL"))
+	username := strings.TrimSpace(os.Getenv("WACALLS_TURN_USERNAME"))
+	credential := os.Getenv("WACALLS_TURN_CREDENTIAL")
+	if url == "" || username == "" || credential == "" {
+		return nil
+	}
+	return []webrtc.ICEServer{{
+		URLs: []string{url},
+		Username: username,
+		Credential: credential,
+		CredentialType: webrtc.ICECredentialTypePassword,
+	}}
+}
+
 func NewBridge(offerSDP string, log *slog.Logger) (*Bridge, string, error) {
-	pc, err := webrtc.NewPeerConnection(webrtc.Configuration{})
+	pc, err := webrtc.NewPeerConnection(webrtc.Configuration{ICEServers: configuredICEServers()})
 	if err != nil {
 		return nil, "", err
 	}
