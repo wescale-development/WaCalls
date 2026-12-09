@@ -246,3 +246,18 @@ This project builds on the work of:
 ## License
 
 [MIT](./LICENSE)
+
+
+## Authentication and phone pairing
+
+Set the `WACALLS_AUTH_TOKEN` environment variable on the server to enable the login screen and protect every `/api/*` endpoint (except the login and status endpoints). Use a long, random secret and keep it out of source control. If the variable is empty, authentication is disabled for backwards compatibility.
+
+Example (generate a strong token on the server):
+
+```bash
+openssl rand -hex 32
+```
+
+Configure the generated value as `WACALLS_AUTH_TOKEN` in your deployment environment, then redeploy. The browser receives an HttpOnly, SameSite=Strict cookie after login; the cookie is marked Secure when the request is HTTPS (including reverse-proxy deployments that set `X-Forwarded-Proto: https`).
+
+WhatsApp pairing supports both QR code and phone-number linking. For phone pairing, enter the full number with country code and area code (digits only, e.g. Brazil: `55DDDNÚMERO`), request the code, then on the phone open **WhatsApp → Linked devices → Link a device → Link with phone number** and enter the displayed code. The WhatsApp code flow is available only while the session's pairing connection is active.

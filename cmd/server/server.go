@@ -15,6 +15,7 @@ type server struct {
 	sessions  *SessionManager
 	log       *slog.Logger
 	staticDir string
+	authToken string
 }
 
 func openDB(dbPath string) (*sql.DB, error) {
@@ -50,5 +51,5 @@ func newServer(ctx context.Context, dbPath, staticDir string, maxCalls int, log 
 	mgr := newSessionManager(ctx, container, broker, store, waLogger, log, maxCalls)
 	broker.SnapshotFn = mgr.snapshotEvents
 
-	return &server{broker: broker, sessions: mgr, log: log, staticDir: staticDir}, nil
+	return &server{broker: broker, sessions: mgr, log: log, staticDir: staticDir, authToken: authTokenFromEnv()}, nil
 }

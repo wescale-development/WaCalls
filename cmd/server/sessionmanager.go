@@ -176,6 +176,14 @@ func (m *SessionManager) Logout(ctx context.Context, id string) error {
 	return nil
 }
 
+func (m *SessionManager) PairCode(ctx context.Context, id, phone string) (string, error) {
+	s, ok := m.Get(id)
+	if !ok {
+		return "", fmt.Errorf("no session %s", id)
+	}
+	return s.pairPhone(ctx, phone)
+}
+
 func (m *SessionManager) Pair(id string) error {
 	s, ok := m.Get(id)
 	if !ok {

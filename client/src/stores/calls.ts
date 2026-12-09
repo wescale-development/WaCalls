@@ -18,10 +18,18 @@ export const useCalls = create<State>(() => ({
 }));
 
 let wired = false;
+let unsubscribe: (() => void) | null = null;
+export const resetCallsWired = (): void => {
+  unsubscribe?.();
+  unsubscribe = null;
+  wired = false;
+  useCalls.setState({ calls: [], ownConnections: new Map(), incoming: null });
+};
+
 export const ensureCallsWired = (): void => {
   if (wired) return;
   wired = true;
-  eventStream.on((ev: BrokerEvent) => {
+  unsubscribe = eventStream.on((ev: BrokerEvent) => {
     if (ev.type === "call-list") {
       useCalls.setState({ calls: ev.calls });
     } else if (ev.type === "call-status") {

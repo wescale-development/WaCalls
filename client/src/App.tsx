@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { LoginPage } from "@/pages/LoginPage";
 import { PlusCircle } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
@@ -8,8 +9,8 @@ import { SessionPairing } from "@/components/domain/session/SessionPairing";
 import { SessionHeader } from "@/components/domain/session/SessionHeader";
 import { IncomingCallModal } from "@/components/domain/call/IncomingCallModal";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { ensureSessionsWired, useSessions } from "@/stores/sessions";
-import { ensureCallsWired } from "@/stores/calls";
+import { ensureSessionsWired, resetSessionsWired, useSessions } from "@/stores/sessions";
+import { ensureCallsWired, resetCallsWired } from "@/stores/calls";
 import { useTheme } from "@/stores/theme";
 
 export const App = () => {
@@ -17,16 +18,31 @@ export const App = () => {
   const activeId = useSessions((s) => s.activeId);
   const theme = useTheme((s) => s.theme);
 
+  const [authChecked, setAuthChecked] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
+
   useEffect(() => {
-    ensureSessionsWired();
-    ensureCallsWired();
+    let alive = true;
+    fetch("/api/auth/status", { credentials: "same-origin" })
+      .then((r) => r.json())
+      .then((data: { authenticated?: boolean }) => { if (alive) { setAuthenticated(Boolean(data.authenticated)); setAuthChecked(true); } })
+      .catch(() => { if (alive) setAuthChecked(true); });
+    return () => { alive = false; };
   }, []);
 
+  useEffect(() => {
+    if (authenticated) { ensureSessionsWired(); ensureCallsWired(); }
+  }, [authenticated]);
+
   const active = sessions.find((s) => s.id === activeId) ?? null;
+  const logout = async () => {
+    try { await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }); }
+    finally { resetCallsWired(); resetSessionsWired(); setAuthenticated(false); }
+  };
 
   return (
     <TooltipProvider delayDuration={200}>
-      <AppShell>
+      {!authChecked ? <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Carregando…</div> : !authenticated ? <LoginPage onLogin={() => setAuthenticated(true)} /> : <AppShell onLogout={logout}>
         {sessions.length === 0 ? (
           <EmptyState
             icon={<PlusCircle className="h-6 w-6" />}
@@ -41,8 +57,8 @@ export const App = () => {
         ) : (
           <EmptyState title="Select an account" description="Choose an account from the sidebar." />
         )}
-      </AppShell>
-      <IncomingCallModal />
+      </AppShell>}
+      {authenticated && <IncomingCallModal />}
       <Toaster theme={theme} position="top-right" richColors closeButton />
     </TooltipProvider>
   );
