@@ -222,7 +222,44 @@ func (s *server) doStartCall(sess *Session, w http.ResponseWriter, r *http.Reque
 		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "max concurrent calls"})
 		return
 	}
-	peer := types.NewJID(normalizePhone(body.Phone), types.DefaultUserServer)
+	phone := normalizePhone(body.Phone)
+	if len(phone) < 10 || len(phone) > 15 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid phone number"})
+		return
+	}
+
+	// Brazil added a ninth digit to mobile numbers. Check both forms and use
+	// the exact number first, falling back to the alternate mobile format.
+	phoneCandidates := []string{"+" + phone}
+	if strings.HasPrefix(phone, "55") && len(phone) == 12 {
+		// 55 + 2-digit area code + 8-digit subscriber number -> try 9-digit mobile.
+		phoneCandidates = append(phoneCandidates, "+"+phone[:4]+"9"+phone[4:])
+	} else if strings.HasPrefix(phone, "55") && len(phone) == 13 && phone[4] == '9' {
+		// 55 + 2-digit area code + 9-digit mobile -> try legacy 8-digit form.
+		phoneCandidates = append(phoneCandidates, "+"+phone[:4]+phone[5:])
+	}
+
+	registered, err := sess.client.IsOnWhatsApp(r.Context(), phoneCandidates)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "could not validate WhatsApp number: " + err.Error()})
+		return
+	}
+	var peer types.JID
+	for _, candidate := range phoneCandidates {
+		for _, result := range registered {
+			if result.IsIn && result.Query == strings.TrimPrefix(candidate, "+") {
+				peer = result.JID
+				break
+			}
+		}
+		if !peer.IsEmpty() {
+			break
+		}
+	}
+	if peer.IsEmpty() {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "number is not registered on WhatsApp (tested both Brazilian mobile formats)"})
+		return
+	}
 
 	callID, err := sess.startOutgoing(r.Context(), peer, false)
 	if err != nil {
