@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { LoginPage } from "@/pages/LoginPage";
 import { PlusCircle } from "lucide-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
@@ -18,15 +19,29 @@ export const App = () => {
   const theme = useTheme((s) => s.theme);
 
   useEffect(() => {
-    ensureSessionsWired();
-    ensureCallsWired();
   }, []);
+
+  const [authChecked, setAuthChecked] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/auth/status", { credentials: "same-origin" })
+      .then((r) => r.json())
+      .then((data: { authenticated?: boolean }) => { if (alive) { setAuthenticated(Boolean(data.authenticated)); setAuthChecked(true); } })
+      .catch(() => { if (alive) setAuthChecked(true); });
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    if (authenticated) { ensureSessionsWired(); ensureCallsWired(); }
+  }, [authenticated]);
 
   const active = sessions.find((s) => s.id === activeId) ?? null;
 
   return (
     <TooltipProvider delayDuration={200}>
-      <AppShell>
+      {!authChecked ? <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Carregando…</div> : !authenticated ? <LoginPage onLogin={() => setAuthenticated(true)} /> : <AppShell>
         {sessions.length === 0 ? (
           <EmptyState
             icon={<PlusCircle className="h-6 w-6" />}
@@ -41,8 +56,8 @@ export const App = () => {
         ) : (
           <EmptyState title="Select an account" description="Choose an account from the sidebar." />
         )}
-      </AppShell>
-      <IncomingCallModal />
+      </AppShell>}
+      {authenticated && <IncomingCallModal />}
       <Toaster theme={theme} position="top-right" richColors closeButton />
     </TooltipProvider>
   );
