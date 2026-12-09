@@ -176,6 +176,21 @@ func (m *SessionManager) Logout(ctx context.Context, id string) error {
 	return nil
 }
 
+func (m *SessionManager) Rename(ctx context.Context, id, name string) error {
+	s, ok := m.Get(id)
+	if !ok {
+		return fmt.Errorf("no session %s", id)
+	}
+	if err := m.store.rename(ctx, id, name); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	s.name = name
+	s.mu.Unlock()
+	m.broker.emitSessionList(m.infos())
+	return nil
+}
+
 func (m *SessionManager) PairCode(ctx context.Context, id, phone string) (string, error) {
 	s, ok := m.Get(id)
 	if !ok {
