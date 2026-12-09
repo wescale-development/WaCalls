@@ -248,6 +248,22 @@ This project builds on the work of:
 [MIT](./LICENSE)
 
 
+## WebRTC TURN configuration
+
+When the browser or Go server is behind NAT or a container network, configure the same TURN server for both ICE peers. Set these environment variables on the WaCalls backend:
+
+```env
+WACALLS_TURN_URL=turn:187.4.212.53:3478?transport=udp
+WACALLS_TURN_USERNAME=wacalls
+WACALLS_TURN_CREDENTIAL=<your-coturn-password>
+```
+
+The backend uses these values for its Pion peer connection and exposes the ICE server configuration to the authenticated browser through `GET /api/webrtc/config`. The credential is not embedded in the frontend build. If the variables are missing, WaCalls keeps the default ICE configuration (no TURN server).
+
+Keep the TURN credential private. Configure the relay UDP port range allowed by Coturn in the VPS provider firewall as well as the Coturn listening port.
+
+---
+
 ## Authentication and phone pairing
 
 Set the `WACALLS_AUTH_TOKEN` environment variable on the server to enable the login screen and protect every `/api/*` endpoint (except the login and status endpoints). Set `MAX_CALLS_PER_SESSION` to control the maximum simultaneous calls allowed for each WhatsApp session (default `8`; set `0` for unlimited). Environment variables take precedence over the built-in default; the `-max-calls-per-session` command-line flag can override the environment value. Use a long, random secret and keep it out of source control. If the variable is empty, authentication is disabled for backwards compatibility.
