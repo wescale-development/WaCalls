@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from "react";
-import { Menu, PhoneCall } from "lucide-react";
+import { LogOut, Menu, PhoneCall } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Sidebar } from "./Sidebar";
 import { ThemeToggle } from "./ThemeToggle";
 
-export const AppShell = ({ children }: { children: ReactNode }) => {
+export const AppShell = ({ children, onLogout }: { children: ReactNode; onLogout: () => void }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -28,7 +28,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
           </span>
           <span className="text-lg font-semibold tracking-tight">WaCalls</span>
         </div>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">\n          <ThemeToggle />\n          <Button variant="ghost" size="sm" onClick={async () => { await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }); onLogout(); }}>\n            <LogOut className="h-4 w-4" /> Sair\n          </Button>\n        </div>
       </header>
       <div className="flex flex-1">
         <aside className="hidden w-64 shrink-0 border-r md:block">
