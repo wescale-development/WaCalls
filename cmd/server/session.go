@@ -224,7 +224,7 @@ func (s *Session) pairPhone(ctx context.Context, phone string) (string, error) {
 		return "", fmt.Errorf("WhatsApp connection is not ready; try again")
 	}
 	if s.client.Store.ID != nil { return "", fmt.Errorf("session already paired") }
-	return s.client.PairPhone(ctx, phone, true, whatsmeow.PairClientChrome, "Chrome (Windows)")
+	return s.client.PairPhone(phone, true, whatsmeow.PairClientChrome, "Chrome (Windows)")
 }
 
 func (s *Session) setAuth(a AuthSnapshot) {
@@ -288,6 +288,8 @@ func (s *Session) replaceClient(client *whatsmeow.Client) {
 	s.teardownAllCalls()
 	s.client.Disconnect()
 	s.client = client
+	s.pairReady = make(chan struct{})
+	s.pairReadyOnce = sync.Once{}
 	client.AddEventHandler(s.handleEvent)
 }
 
