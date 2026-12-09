@@ -105,6 +105,7 @@ func (s *Session) wireCall(cm *call.CallManager, callID string) {
 			}
 			return
 		}
+		if ac.recording != nil { ac.recording.add(pcm16, false) }
 		if ac.bridge == nil {
 			if missingBridgeLogged.CompareAndSwap(false, true) {
 				s.log.Warn("peer audio received before browser WebRTC bridge is ready", "call_id", callID)
@@ -280,9 +281,10 @@ func (s *Session) removeCall(callID string) {
 	if !ok {
 		return
 	}
-	if ac.bridge != nil {
-		ac.bridge.Close()
+	if ac.recording != nil {
+		if err := ac.recording.save(); err != nil { s.log.Error("failed to save call recording", "call_id", callID, "err", err) }
 	}
+	if ac.bridge != nil { ac.bridge.Close() }
 }
 
 func (s *Session) terminateCall(callID string, reason core.EndCallReason) {
