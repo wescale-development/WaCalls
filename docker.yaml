@@ -47,4 +47,4 @@ USER wacalls
 
 EXPOSE 8019
 
-ENTRYPOINT ["/app/wacalls", "-addr", ":8019", "-db", "/data/wacalls.db", "-static", "/app/client/dist"]
+ENTRYPOINT ["/app/wacalls", "-addr", ":8019", "-db", "/data/wacalls.db", "-static", "/app/client/dist", "-debug"]
