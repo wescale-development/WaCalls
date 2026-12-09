@@ -17,7 +17,7 @@ export const SessionPairing = ({ session }: { session: SessionInfo }) => {
   const [loadingCode, setLoadingCode] = useState(false);
 
   const requestCode = async () => {
-    const digits = phone.replace(/\\D/g, "");
+    const digits = phone.replace(/\D/g, "");
     if (digits.length < 10 || digits.length > 15) { toast.error("Informe o telefone com DDI e DDD."); return; }
     setLoadingCode(true);
     setPairCode("");
@@ -34,9 +34,9 @@ export const SessionPairing = ({ session }: { session: SessionInfo }) => {
     <div className="flex min-h-[55vh] items-center justify-center">
       <Card className="w-full max-w-md">
         <CardHeader className="items-center text-center">
-          <CardTitle>Pair {session.name}</CardTitle>
+          <CardTitle>Conectar {session.name}</CardTitle>
           <CardDescription>
-            Open WhatsApp → Linked devices → Link a device, then scan.
+            Abra o WhatsApp → Aparelhos conectados → Conectar aparelho e escaneie o QR Code.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-4">
@@ -45,12 +45,12 @@ export const SessionPairing = ({ session }: { session: SessionInfo }) => {
               <QRCodeSVG value={qr} size={210} marginSize={1} />
             </div>
           ) : session.state === "logged_out" ? (
-            <Badge variant="destructive">Disconnected — use Reactivate above to get a QR</Badge>
+            <Badge variant="destructive">Desconectado — use Reativar para gerar um novo QR Code</Badge>
           ) : (
             <>
               <Skeleton className="h-[232px] w-[232px] rounded-lg" />
               <Badge variant="muted" className="gap-1.5">
-                <Loader2 className="h-3 w-3 animate-spin" /> Waiting for QR…
+                <Loader2 className="h-3 w-3 animate-spin" /> Aguardando QR Code…
               </Badge>
             </>
           )}
