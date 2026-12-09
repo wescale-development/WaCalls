@@ -53,3 +53,40 @@ func TestSessionStoreRoundtrip(t *testing.T) {
 		t.Fatalf("expected empty after delete, got %+v", rows)
 	}
 }
+
+func TestWebhookConfigPersistence(t *testing.T) {
+	ctx := context.Background()
+	db, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "webhook_test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+
+	st, err := newSessionStore(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := webhookConfig{Enabled: true, URL: "https://crm.example.com/hooks/wacalls", Secret: "test-secret"}
+	if err := st.saveWebhookConfig(ctx, want); err != nil {
+		t.Fatal(err)
+	}
+	got, err := st.getWebhookConfig(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != want {
+		t.Fatalf("webhook config mismatch: got %+v, want %+v", got, want)
+	}
+
+	want.Enabled = false
+	if err := st.saveWebhookConfig(ctx, want); err != nil {
+		t.Fatal(err)
+	}
+	got, err = st.getWebhookConfig(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != want {
+		t.Fatalf("disabled webhook config mismatch: got %+v, want %+v", got, want)
+	}
+}
