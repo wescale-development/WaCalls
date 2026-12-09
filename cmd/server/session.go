@@ -30,9 +30,9 @@ type Session struct {
 	client *whatsmeow.Client
 	reg    *callRegistry
 
-	mu   sync.Mutex
-	auth AuthSnapshot
-	pairReady chan struct{}
+	mu            sync.Mutex
+	auth          AuthSnapshot
+	pairReady     chan struct{}
 	pairReadyOnce sync.Once
 }
 
