@@ -225,7 +225,7 @@ func (s *Session) pairPhone(ctx context.Context, phone string) (string, error) {
 	if s.client.Store.ID != nil {
 		return "", fmt.Errorf("session already paired")
 	}
-	return s.client.PairPhone(phone, true, whatsmeow.PairClientChrome, "Chrome (Windows)")
+	return s.client.PairPhone(ctx, phone, true, whatsmeow.PairClientChrome, "Chrome (Windows)")
 }
 
 func (s *Session) setAuth(a AuthSnapshot) {
