@@ -20,6 +20,15 @@ const pickActive = (sessions: SessionInfo[], current: string | null): string | n
 };
 
 let wired = false;
+let unsubscribe: (() => void) | null = null;
+export const resetSessionsWired = (): void => {
+  unsubscribe?.();
+  unsubscribe = null;
+  wired = false;
+  eventStream.close();
+  useSessions.setState({ sessions: [], qrs: {}, activeId: null });
+};
+
 export const ensureSessionsWired = (): void => {
   if (wired) return;
   wired = true;
@@ -29,7 +38,7 @@ export const ensureSessionsWired = (): void => {
     .then((sessions) => useSessions.setState((s) => ({ sessions, activeId: pickActive(sessions, s.activeId) })))
     .catch(() => {});
 
-  eventStream.on((ev: BrokerEvent) => {
+  unsubscribe = eventStream.on((ev: BrokerEvent) => {
     if (ev.type === "session-list") {
       useSessions.setState((s) => {
         const ids = new Set(ev.sessions.map((x) => x.id));
