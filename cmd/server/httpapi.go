@@ -292,6 +292,15 @@ func (s *server) doStartCall(sess *Session, w http.ResponseWriter, r *http.Reque
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
+	if body.Record {
+		recorder, recErr := newCallRecording(sess.id, callID)
+		if recErr != nil {
+			if ac, ok := sess.reg.get(callID); ok { _ = ac.cm.EndCall(r.Context(), core.EndCallReasonUserEnded) }
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not initialize recording: " + recErr.Error()})
+			return
+		}
+		if ac, ok := sess.reg.get(callID); ok { ac.recording = recorder }
+	}
 	s.broker.upsertCall(CallRecord{
 		SessionID: sess.id, CallID: callID, Owner: &owner, Direction: "outbound", Peer: peer.String(),
 		StartedAt: time.Now().UnixMilli(), Status: StatusRinging,
