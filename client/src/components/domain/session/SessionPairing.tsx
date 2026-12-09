@@ -40,7 +40,15 @@ export const SessionPairing = ({ session }: { session: SessionInfo }) => {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-4">
-          <div className="w-full space-y-2 rounded-lg border p-3">\n            <div className="flex items-center gap-2 text-sm font-medium"><Phone className="h-4 w-4" /> Parear por número de telefone</div>\n            <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="5511999999999 (DDI + DDD + número)" inputMode="numeric" />\n            <Button className="w-full" variant="outline" onClick={requestCode} disabled={loadingCode || !phone.trim()}>{loadingCode ? <Loader2 className="h-4 w-4 animate-spin" /> : <Phone className="h-4 w-4" />} Gerar código de pareamento</Button>\n            {pairCode && <div className="rounded-md bg-muted p-3 text-center"><p className="mb-1 text-xs text-muted-foreground">Digite este código no WhatsApp do celular</p><p className="font-mono text-2xl font-bold tracking-[0.2em]">{pairCode}</p></div>}\n            <p className="text-xs text-muted-foreground">No celular: WhatsApp → Aparelhos conectados → Conectar aparelho → Conectar com número de telefone.</p>\n          </div>\n          <div className="flex w-full items-center gap-2 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />OU QR CODE<span className="h-px flex-1 bg-border" /></div>\n          {qr ? (
+          <div className="w-full space-y-2 rounded-lg border p-3">
+            <div className="flex items-center gap-2 text-sm font-medium"><Phone className="h-4 w-4" /> Parear por número de telefone</div>
+            <Input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="5511999999999 (DDI + DDD + número)" inputMode="numeric" />
+            <Button className="w-full" variant="outline" onClick={requestCode} disabled={loadingCode || !phone.trim()}>{loadingCode ? <Loader2 className="h-4 w-4 animate-spin" /> : <Phone className="h-4 w-4" />} Gerar código de pareamento</Button>
+            {pairCode && <div className="rounded-md bg-muted p-3 text-center"><p className="mb-1 text-xs text-muted-foreground">Digite este código no WhatsApp do celular</p><p className="font-mono text-2xl font-bold tracking-[0.2em]">{pairCode}</p></div>}
+            <p className="text-xs text-muted-foreground">No celular: WhatsApp → Aparelhos conectados → Conectar aparelho → Conectar com número de telefone.</p>
+          </div>
+          <div className="flex w-full items-center gap-2 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />OU QR CODE<span className="h-px flex-1 bg-border" /></div>
+          {qr ? (
             <div className="rounded-lg border bg-white p-3">
               <QRCodeSVG value={qr} size={210} marginSize={1} />
             </div>
