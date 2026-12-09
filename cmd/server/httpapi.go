@@ -119,7 +119,9 @@ func (s *server) handleSessionLogout(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) handleSessionPairCode(w http.ResponseWriter, r *http.Request) {
-	var body struct { Phone string `json:"phone"` }
+	var body struct {
+		Phone string `json:"phone"`
+	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || normalizePhone(body.Phone) == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "valid phone number required"})
 		return
