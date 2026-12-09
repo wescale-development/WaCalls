@@ -247,7 +247,7 @@ func (s *server) doStartCall(sess *Session, w http.ResponseWriter, r *http.Reque
 	var peer types.JID
 	for _, candidate := range phoneCandidates {
 		for _, result := range registered {
-			if result.IsIn && result.Query == strings.TrimPrefix(candidate, "+") {
+			if result.IsIn && normalizePhone(result.Query) == normalizePhone(candidate) {
 				peer = result.JID
 				break
 			}
