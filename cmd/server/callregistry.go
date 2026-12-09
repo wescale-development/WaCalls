@@ -60,6 +60,9 @@ func (r *callRecording) add(pcm []float32, operator bool) {
 	if skip < 0 {
 		skip = 0
 	}
+	if skip >= len(pcm) {
+		return
+	}
 	for _, sample := range pcm[skip:] {
 		v := math.Max(-1, math.Min(1, float64(sample)))
 		*dst = append(*dst, int16(v*32767))
