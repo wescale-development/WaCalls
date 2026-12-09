@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2, Phone, QrCode } from "lucide-react";
+import { Loader2, Phone } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
