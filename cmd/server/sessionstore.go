@@ -55,6 +55,11 @@ func (s *sessionStore) insert(ctx context.Context, id, name string) error {
 	return err
 }
 
+func (s *sessionStore) rename(ctx context.Context, id, name string) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE sessions SET name = ? WHERE id = ?`, name, id)
+	return err
+}
+
 func (s *sessionStore) setJID(ctx context.Context, id, jid string) error {
 	_, err := s.db.ExecContext(ctx, `UPDATE sessions SET jid = ? WHERE id = ?`, jid, id)
 	return err
