@@ -18,9 +18,6 @@ export const App = () => {
   const activeId = useSessions((s) => s.activeId);
   const theme = useTheme((s) => s.theme);
 
-  useEffect(() => {
-  }, []);
-
   const [authChecked, setAuthChecked] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
 
@@ -41,7 +38,7 @@ export const App = () => {
 
   return (
     <TooltipProvider delayDuration={200}>
-      {!authChecked ? <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Carregando…</div> : !authenticated ? <LoginPage onLogin={() => setAuthenticated(true)} /> : <AppShell>
+      {!authChecked ? <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Carregando…</div> : !authenticated ? <LoginPage onLogin={() => setAuthenticated(true)} /> : <AppShell onLogout={() => setAuthenticated(false)}>
         {sessions.length === 0 ? (
           <EmptyState
             icon={<PlusCircle className="h-6 w-6" />}
