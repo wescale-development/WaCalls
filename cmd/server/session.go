@@ -147,6 +147,17 @@ func (s *Session) onIncomingOffer(ctx context.Context, evt *events.CallOffer) {
 		return
 	}
 	cm := s.createCall(callID)
+	if recordingEnabled() {
+		if ac, ok := s.reg.get(callID); ok && ac.recording == nil {
+			recorder, err := newCallRecording(s.id, callID)
+			if err != nil {
+				s.log.Error("failed to initialize incoming call recording", "call_id", callID, "err", err)
+			} else {
+				ac.recording = recorder
+				s.log.Info("incoming call recording initialized", "call_id", callID, "path", recorder.path)
+			}
+		}
+	}
 	cm.HandleCallOffer(ctx, node, evt.From)
 }
 
@@ -282,7 +293,11 @@ func (s *Session) removeCall(callID string) {
 		return
 	}
 	if ac.recording != nil {
-		if err := ac.recording.save(); err != nil { s.log.Error("failed to save call recording", "call_id", callID, "err", err) }
+		if err := ac.recording.save(); err != nil {
+			s.log.Error("failed to save call recording", "call_id", callID, "err", err)
+		} else {
+			s.log.Info("call recording saved", "call_id", callID, "path", ac.recording.path)
+		}
 	}
 	if ac.bridge != nil { ac.bridge.Close() }
 }
