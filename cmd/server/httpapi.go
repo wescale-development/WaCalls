@@ -292,7 +292,7 @@ func (s *server) doStartCall(sess *Session, w http.ResponseWriter, r *http.Reque
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
 	}
-	if body.Record {
+	if recordingEnabled() || body.Record {
 		recorder, recErr := newCallRecording(sess.id, callID)
 		if recErr != nil {
 			if ac, ok := sess.reg.get(callID); ok { _ = ac.cm.EndCall(r.Context(), core.EndCallReasonUserEnded) }
@@ -356,6 +356,14 @@ func (s *server) doAccept(sess *Session, w http.ResponseWriter, r *http.Request)
 		return
 	}
 	s.broker.emitIncomingClaimed(sess.id, id, owner)
+	if recordingEnabled() && ac.recording == nil {
+		recorder, recErr := newCallRecording(sess.id, id)
+		if recErr != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "could not initialize recording: " + recErr.Error()})
+			return
+		}
+		ac.recording = recorder
+	}
 	if err := ac.cm.AcceptCall(r.Context(), id); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return
