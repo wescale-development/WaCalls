@@ -2,9 +2,11 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"os"
 	"sync"
+	
 	"time"
 
 	"wacalls/internal/voip/call"
@@ -31,6 +33,8 @@ type Session struct {
 
 	mu   sync.Mutex
 	auth AuthSnapshot
+	pairReady chan struct{}
+	pairReadyOnce sync.Once
 }
 
 func newSession(mgr *SessionManager, id, name string, client *whatsmeow.Client) *Session {
@@ -41,6 +45,7 @@ func newSession(mgr *SessionManager, id, name string, client *whatsmeow.Client) 
 		log:    mgr.log.With("session", id),
 		client: client,
 		auth:   AuthSnapshot{State: "connecting"},
+		pairReady: make(chan struct{}),
 		reg:    newCallRegistry(),
 	}
 	client.AddEventHandler(s.handleEvent)
@@ -192,6 +197,7 @@ func (s *Session) startPairing(ctx context.Context) error {
 		for evt := range qrChan {
 			switch evt.Event {
 			case "code":
+				s.pairReadyOnce.Do(func() { close(s.pairReady) })
 				s.log.Info("scan the QR code to pair this session")
 				qrterminal.GenerateHalfBlock(evt.Code, qrterminal.L, os.Stdout)
 				s.setAuth(AuthSnapshot{State: "qr", QR: evt.Code})
@@ -207,6 +213,18 @@ func (s *Session) startPairing(ctx context.Context) error {
 		}
 	}()
 	return nil
+}
+
+func (s *Session) pairPhone(ctx context.Context, phone string) (string, error) {
+	select {
+	case <-s.pairReady:
+	case <-ctx.Done():
+		return "", ctx.Err()
+	case <-time.After(15 * time.Second):
+		return "", fmt.Errorf("WhatsApp connection is not ready; try again")
+	}
+	if s.client.Store.ID != nil { return "", fmt.Errorf("session already paired") }
+	return s.client.PairPhone(ctx, phone, true, whatsmeow.PairClientChrome, "Chrome (Windows)")
 }
 
 func (s *Session) setAuth(a AuthSnapshot) {
