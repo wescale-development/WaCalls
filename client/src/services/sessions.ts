@@ -10,6 +10,19 @@ export const createSession = (name: string) =>
 
 export const deleteSession = (id: string) => apiDelete(`/api/sessions/${id}`);
 
+export const renameSession = async (id: string, name: string) => {
+  const r = await fetch(`/api/sessions/${id}`, {
+    method: "PATCH",
+    headers: { "X-Client-Id": getClientId(), "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({ name }),
+  });
+  if (!r.ok) {
+    const data = await r.json().catch(() => ({}));
+    throw new Error(data.error || `Rename failed: ${r.status}`);
+  }
+};
+
 const postVoid = async (path: string): Promise<void> => {
   const r = await fetch(path, {
     method: "POST",
