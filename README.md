@@ -191,6 +191,7 @@ originating `sessionId`.
 | `POST` | `/api/sessions/{sid}/logout` | Disconnect an account (keep it for re-pairing) |
 | `POST` | `/api/sessions/{sid}/pair` | Re-pair an account (emit a fresh QR) |
 | `POST` | `/api/sessions/{sid}/calls` | Start an outgoing call (`{ phone, duration_ms?, record? }`) |
+| `GET` | `/api/sessions/{sid}/calls/{id}/recording` | Retrieve a recorded call as WAV (incoming and outgoing) |
 | `POST` | `/api/sessions/{sid}/calls/{id}/webrtc` | Exchange the browser WebRTC SDP |
 | `POST` | `/api/sessions/{sid}/calls/{id}/accept` | Accept an incoming call |
 | `POST` | `/api/sessions/{sid}/calls/{id}/reject` | Reject an incoming call |
@@ -277,3 +278,6 @@ openssl rand -hex 32
 Configure the generated value as `WACALLS_AUTH_TOKEN` in your deployment environment, then redeploy. The browser receives an HttpOnly, SameSite=Strict cookie after login; the cookie is marked Secure when the request is HTTPS (including reverse-proxy deployments that set `X-Forwarded-Proto: https`).
 
 Session names can be chosen when creating an account and changed later from the pencil icon beside the account in the sidebar. Names are saved in the database and survive restarts.\n\nWhatsApp pairing supports both QR code and phone-number linking. For phone pairing, enter the full number with country code and area code (digits only, e.g. Brazil: `55DDDNÚMERO`), request the code, then on the phone open **WhatsApp → Linked devices → Link a device → Link with phone number** and enter the displayed code. The WhatsApp code flow is available only while the session's pairing connection is active.
+
+
+Call recordings are enabled by default for accepted incoming calls and outgoing calls. WAV files are stored in `/data/recordings` (or `WACALLS_RECORDINGS_DIR`). Set `WACALLS_RECORDING_ENABLED=false` to disable automatic recording globally. The outgoing-call `record: true` option can explicitly request recording when automatic recording is disabled.
