@@ -39,7 +39,7 @@ func (s *server) handleAuthLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name: authCookieName, Value: s.authToken, Path: "/", HttpOnly: true,
-		Secure: true, SameSite: http.SameSiteStrictMode, MaxAge: 30 * 24 * 60 * 60,
+		Secure: r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https", SameSite: http.SameSiteStrictMode, MaxAge: 30 * 24 * 60 * 60,
 	})
 	writeJSON(w, http.StatusOK, map[string]bool{"authenticated": true})
 }
@@ -47,7 +47,7 @@ func (s *server) handleAuthLogin(w http.ResponseWriter, r *http.Request) {
 func (s *server) handleAuthLogout(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, &http.Cookie{
 		Name: authCookieName, Value: "", Path: "/", HttpOnly: true,
-		Secure: true, SameSite: http.SameSiteStrictMode, MaxAge: -1, Expires: time.Unix(1, 0),
+		Secure: r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https", SameSite: http.SameSiteStrictMode, MaxAge: -1, Expires: time.Unix(1, 0),
 	})
 	writeJSON(w, http.StatusOK, map[string]bool{"authenticated": false})
 }
